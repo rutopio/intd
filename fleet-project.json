@@ -1,0 +1,8 @@
+{
+  "kind": "pages-spa",
+  "cloudflareProject": "intd",
+  "apexDomain": "intd.chingru.com",
+  "fontProfile": "standard",
+  "fontPreloadInIndexHtml": true,
+  "license": "standard"
+}
