@@ -8,6 +8,8 @@ import {
 } from "../src/lib/render-og-image";
 import { metaFor, OG_LOCALE, pathFor, resolveRoute } from "./seo-meta";
 
+const TRAILING_SLASHES_RE = /\/+$/;
+
 class AttrRewriter {
   constructor(
     private readonly attr: string,
@@ -48,11 +50,26 @@ export const onRequest: PagesFunction = async ({ request, next }) => {
 
   if (url.pathname.startsWith("/og")) return next();
 
+  const path =
+    url.pathname.toLowerCase().replace(TRAILING_SLASHES_RE, "") || "/";
+  const route = resolveRoute(path);
+  if (
+    (request.method === "GET" || request.method === "HEAD") &&
+    path !== url.pathname &&
+    route.path === path
+  ) {
+    url.pathname = path;
+    return Response.redirect(url.href, 301);
+  }
   const response = await next();
   const contentType = response.headers.get("content-type") || "";
   if (!contentType.includes("text/html")) return response;
 
-  const route = resolveRoute(url.pathname);
+  if (response.status === 200 && route.path !== path) {
+    const headers = new Headers(response.headers);
+    headers.set("X-Robots-Tag", "noindex");
+    return new Response(response.body, { status: 404, headers });
+  }
   const { title, description } = metaFor(route);
   const canonical = `${url.origin}${route.path}`;
   const locale = OG_LOCALE[route.lang];
